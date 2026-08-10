@@ -1,0 +1,45 @@
+import type { Category, PromptDictionaryEntry } from '../types/dictionary'
+import { getDatabase } from './database'
+
+export const dictionaryRepository = {
+  async getAll(): Promise<PromptDictionaryEntry[]> {
+    return (await getDatabase()).getAll('entries')
+  },
+
+  async get(id: string): Promise<PromptDictionaryEntry | undefined> {
+    return (await getDatabase()).get('entries', id)
+  },
+
+  async save(entry: PromptDictionaryEntry): Promise<void> {
+    await (await getDatabase()).put('entries', entry)
+  },
+
+  async remove(id: string): Promise<void> {
+    await (await getDatabase()).delete('entries', id)
+  },
+
+  async replaceAll(entries: PromptDictionaryEntry[]): Promise<void> {
+    const database = await getDatabase()
+    const transaction = database.transaction('entries', 'readwrite')
+    await transaction.store.clear()
+    await Promise.all(entries.map((entry) => transaction.store.put(entry)))
+    await transaction.done
+  },
+}
+
+export const categoryRepository = {
+  async getAll(): Promise<Category[]> {
+    return (await getDatabase()).getAllFromIndex('categories', 'by-order')
+  },
+
+  async save(category: Category): Promise<void> {
+    await (await getDatabase()).put('categories', category)
+  },
+
+  async saveAll(categories: Category[]): Promise<void> {
+    const database = await getDatabase()
+    const transaction = database.transaction('categories', 'readwrite')
+    await Promise.all(categories.map((category) => transaction.store.put(category)))
+    await transaction.done
+  },
+}
