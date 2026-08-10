@@ -275,6 +275,17 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .pwa-install-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: var(--ink); color: white; font-size: 22px; font-weight: 700; }
 .pwa-install-card h3 { margin: 5px 0 6px; font-size: 15px; }
 .pwa-install-card > div:last-child > p:last-child { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.65; }
+.drive-card { margin-top: 15px; padding: 20px; border: 1px solid #ccd8c7; border-radius: 18px; background: #eef3eb; box-shadow: 0 8px 26px rgb(39 42 37 / 4%); }
+.drive-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.drive-card h3 { margin: 5px 0 0; font-size: 18px; }
+.drive-card > p:not(.backup-feedback) { color: var(--muted); margin: 15px 0; font-size: 11px; line-height: 1.7; }
+.drive-status { border-radius: 20px; padding: 6px 9px; background: #dedfd9; color: var(--muted); font-size: 9px; font-weight: 700; white-space: nowrap; }
+.drive-status.connected { background: #d6e5cf; color: #4f6945; }
+.drive-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.drive-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; padding-top: 13px; border-top: 1px solid #ccd8c7; font-size: 10px; }
+.drive-meta span { color: var(--muted); }
+.drive-meta strong { text-align: right; }
+.drive-disconnect { display: block; margin: 12px 0 0 auto; min-height: 38px; border: 0; background: transparent; color: var(--muted); padding: 0 3px; font-size: 10px; font-weight: 700; cursor: pointer; }
 .backup-card { margin-top: 15px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: white; box-shadow: 0 8px 26px rgb(39 42 37 / 4%); }
 .backup-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .backup-card h3 { margin: 5px 0 0; font-size: 18px; }
@@ -350,7 +361,7 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .screen { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
   .prompt-dock { left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); }
   .modal-panel { max-height: calc(100dvh - env(safe-area-inset-top)); }
-  .backup-actions { grid-template-columns: 1fr; }
+  .backup-actions, .drive-actions { grid-template-columns: 1fr; }
 }
 
 @media (display-mode: standalone) {

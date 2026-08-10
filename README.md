@@ -25,7 +25,7 @@ npm run dev
 4. ✅ プロンプト編集・並べ替え・コピー
 5. ✅ 辞書一覧の検索・絞り込み、JSON入出力
 6. ✅ PWA・オフライン・iPhone表示の最終調整
-7. Google OAuthとGoogle Driveへの手動バックアップ・復元
+7. ✅ Google OAuthとGoogle Driveへの手動バックアップ・復元
 
 ## 現在できること
 
@@ -48,6 +48,27 @@ npm run dev
 - 保存済み辞書を使ったオフライン検索・プロンプト作成
 - アプリ更新とオフライン状態の通知
 - iPhoneのセーフエリアと入力時ズームへの対応
+- Google Driveへの手動バックアップと、マージ・完全置換を選べる復元
+- Google Driveが使えない場合も影響を受けないローカルファースト動作
+
+## Google Drive連携の設定
+
+Google Drive連携は、マイドライブ内の `Prompt Palette/prompt-dictionary.json` を手動で作成・更新します。認証トークンはメモリ上だけに保持し、辞書の通常保存先は引き続きIndexedDBです。
+
+Google Cloud Consoleでは次の設定を行います。
+
+1. プロジェクトを作成し、**Google Drive API** を有効にする
+2. Google Auth Platformの対象を **外部** にする。公開ステータスが **テスト** の場合だけ、自分のGoogleアカウントをテストユーザーへ追加する（**本番環境** の場合は不要）
+3. データアクセスに `https://www.googleapis.com/auth/drive.file` だけを追加する
+4. **ウェブ アプリケーション** のOAuthクライアントを作成し、承認済みJavaScript生成元へ次を追加する
+   - `https://sangatsu.github.io`
+   - `http://localhost:5173`
+   - `http://127.0.0.1:5173`
+   - `http://localhost:4173`
+   - `http://127.0.0.1:4173`
+5. リダイレクトURIは設定せず、発行されたクライアントIDを `src/config/googleDrive.ts` の `GOOGLE_CLIENT_ID` に設定する
+
+ブラウザだけで動くアプリのため、クライアントシークレットは使用・保存しません。OAuth同意画面がテスト状態の場合、Googleの仕様により認証が一定期間で期限切れになるため、必要に応じて再接続してください。
 
 ## iPhoneで使う
 

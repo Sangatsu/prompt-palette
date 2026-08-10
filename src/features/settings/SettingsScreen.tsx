@@ -1,5 +1,6 @@
 import type { BackupData, ImportMode } from '../../types/backup'
 import { BackupPanel } from './BackupPanel'
+import { GoogleDrivePanel } from './GoogleDrivePanel'
 import { PwaInstallPanel } from './PwaInstallPanel'
 
 type Props = {
@@ -17,9 +18,14 @@ export const SettingsScreen = ({ entryCount, categoryCount, onCreateBackup, onRe
     <section className="settings-list">
       <div><span>ローカル保存</span><strong>IndexedDB</strong></div>
       <div><span>オフライン利用</span><strong>有効</strong></div>
-      <div><span>Google Drive</span><strong>第2段階</strong></div>
+      <div><span>Google Drive</span><strong>手動同期</strong></div>
     </section>
     <PwaInstallPanel />
+    <GoogleDrivePanel
+      entryCount={entryCount}
+      onCreateBackup={onCreateBackup}
+      onRestoreBackup={onRestoreBackup}
+    />
     <BackupPanel
       entryCount={entryCount}
       categoryCount={categoryCount}
