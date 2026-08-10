@@ -28,6 +28,25 @@ const initialState: DictionaryState = {
 const sortEntries = (entries: PromptDictionaryEntry[]) =>
   [...entries].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 
+const createEntry = (input: EntryInput, existing?: PromptDictionaryEntry): PromptDictionaryEntry => {
+  const now = new Date().toISOString()
+  return {
+    id: existing?.id ?? crypto.randomUUID(),
+    japanese: input.japanese.trim(),
+    categoryId: input.categoryId,
+    aliases: input.aliases.map((alias) => alias.trim()).filter(Boolean),
+    englishOptions: input.englishOptions.map((option) => ({
+      id: option.id ?? crypto.randomUUID(),
+      english: option.english.trim(),
+      meaning: option.meaning?.trim() || undefined,
+      memo: option.memo?.trim() || undefined,
+    })),
+    memo: input.memo?.trim() || undefined,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+  }
+}
+
 export const useDictionaryData = () => {
   const [state, setState] = useState<DictionaryState>(initialState)
 
@@ -64,24 +83,12 @@ export const useDictionaryData = () => {
   }, [])
 
   const saveEntry = async (input: EntryInput, existing?: PromptDictionaryEntry) => {
-    const now = new Date().toISOString()
-    const entry: PromptDictionaryEntry = {
-      id: existing?.id ?? crypto.randomUUID(),
-      japanese: input.japanese.trim(),
-      categoryId: input.categoryId,
-      aliases: input.aliases.map((alias) => alias.trim()).filter(Boolean),
-      englishOptions: input.englishOptions.map((option) => ({
-        id: option.id ?? crypto.randomUUID(),
-        english: option.english.trim(),
-        meaning: option.meaning?.trim() || undefined,
-        memo: option.memo?.trim() || undefined,
-      })),
-      memo: input.memo?.trim() || undefined,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    }
+    await dictionaryRepository.save(createEntry(input, existing))
+    await reload()
+  }
 
-    await dictionaryRepository.save(entry)
+  const saveEntries = async (inputs: EntryInput[]) => {
+    await dictionaryRepository.saveAll(inputs.map((input) => createEntry(input)))
     await reload()
   }
 
@@ -123,6 +130,7 @@ export const useDictionaryData = () => {
     ...state,
     reload,
     saveEntry,
+    saveEntries,
     removeEntry,
     saveCategory,
     removeCategory,

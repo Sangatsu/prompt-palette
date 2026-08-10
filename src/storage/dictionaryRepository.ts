@@ -14,6 +14,13 @@ export const dictionaryRepository = {
     await (await getDatabase()).put('entries', entry)
   },
 
+  async saveAll(entries: PromptDictionaryEntry[]): Promise<void> {
+    const database = await getDatabase()
+    const transaction = database.transaction('entries', 'readwrite')
+    await Promise.all(entries.map((entry) => transaction.store.put(entry)))
+    await transaction.done
+  },
+
   async remove(id: string): Promise<void> {
     await (await getDatabase()).delete('entries', id)
   },

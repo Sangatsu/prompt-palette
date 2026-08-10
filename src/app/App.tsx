@@ -39,6 +39,7 @@ export const App = () => {
           entries={dictionary.entries}
           categories={dictionary.categories}
           onSaveEntry={dictionary.saveEntry}
+          onSaveEntries={dictionary.saveEntries}
           onRemoveEntry={dictionary.removeEntry}
           onSaveCategory={dictionary.saveCategory}
           onRemoveCategory={dictionary.removeCategory}

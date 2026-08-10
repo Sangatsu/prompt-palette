@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { EntryInput } from '../../hooks/useDictionaryData'
 import type { Category, PromptDictionaryEntry } from '../../types/dictionary'
 import { CategoryManager } from './CategoryManager'
+import { BulkDictionaryImport } from './BulkDictionaryImport'
 import { DictionaryEntryForm } from './DictionaryEntryForm'
 import { filterDictionaryEntries } from './filterDictionaryEntries'
 
@@ -9,6 +10,7 @@ type Props = {
   entries: PromptDictionaryEntry[]
   categories: Category[]
   onSaveEntry: (input: EntryInput, existing?: PromptDictionaryEntry) => Promise<void>
+  onSaveEntries: (inputs: EntryInput[]) => Promise<void>
   onRemoveEntry: (id: string) => Promise<void>
   onSaveCategory: (name: string, existing?: Category) => Promise<void>
   onRemoveCategory: (id: string) => Promise<void>
@@ -18,6 +20,7 @@ export const DictionaryScreen = ({
   entries,
   categories,
   onSaveEntry,
+  onSaveEntries,
   onRemoveEntry,
   onSaveCategory,
   onRemoveCategory,
@@ -25,6 +28,7 @@ export const DictionaryScreen = ({
   const [editingEntry, setEditingEntry] = useState<PromptDictionaryEntry>()
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false)
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
@@ -72,6 +76,7 @@ export const DictionaryScreen = ({
         </div>
         <div className="dictionary-heading-actions">
           <button className="secondary-button" type="button" onClick={() => setIsCategoryManagerOpen(true)}>カテゴリ管理</button>
+          <button className="secondary-button" type="button" onClick={() => setIsBulkImportOpen(true)} disabled={categories.length === 0}>まとめて登録</button>
           <button className="primary-button" type="button" onClick={openCreateForm} disabled={categories.length === 0}>＋ 新規登録</button>
         </div>
       </header>
@@ -117,6 +122,7 @@ export const DictionaryScreen = ({
           <h3>最初の表現を登録しましょう</h3>
           <p>日本語キーワードに、よく使う英語候補と意味のメモを登録できます。</p>
           <button className="primary-button" type="button" onClick={openCreateForm}>表現を登録</button>
+          <button className="secondary-button bulk-empty-action" type="button" onClick={() => setIsBulkImportOpen(true)}>カンマ区切りでまとめて登録</button>
         </section>
       ) : filteredEntries.length === 0 ? (
         <section className="dictionary-no-results">
@@ -177,6 +183,17 @@ export const DictionaryScreen = ({
           onSave={onSaveCategory}
           onRemove={onRemoveCategory}
           onClose={() => setIsCategoryManagerOpen(false)}
+        />
+      )}
+      {isBulkImportOpen && (
+        <BulkDictionaryImport
+          categories={categories}
+          entries={entries}
+          onSave={async (inputs) => {
+            await onSaveEntries(inputs)
+            setMessage(`${inputs.length}件を辞書に登録しました`)
+          }}
+          onClose={() => setIsBulkImportOpen(false)}
         />
       )}
     </main>
