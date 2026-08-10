@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BottomNavigation, type AppTab } from '../components/layout/BottomNavigation'
 import { AppHeader } from '../components/layout/AppHeader'
+import { PwaStatusBanner } from '../components/layout/PwaStatusBanner'
 import { ComposeScreen } from '../features/compose/ComposeScreen'
 import { DictionaryScreen } from '../features/dictionary/DictionaryScreen'
 import { SettingsScreen } from '../features/settings/SettingsScreen'
@@ -14,7 +15,8 @@ export const App = () => {
 
   return (
     <div className="app-shell">
-      <AppHeader />
+      <AppHeader onOpenSettings={() => setActiveTab('settings')} />
+      <PwaStatusBanner />
       {dictionary.status === 'error' && (
         <div className="error-banner" role="alert">ローカルデータベースを開けませんでした。</div>
       )}

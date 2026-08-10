@@ -1,5 +1,6 @@
 import type { BackupData, ImportMode } from '../../types/backup'
 import { BackupPanel } from './BackupPanel'
+import { PwaInstallPanel } from './PwaInstallPanel'
 
 type Props = {
   entryCount: number
@@ -18,6 +19,7 @@ export const SettingsScreen = ({ entryCount, categoryCount, onCreateBackup, onRe
       <div><span>オフライン利用</span><strong>有効</strong></div>
       <div><span>Google Drive</span><strong>第2段階</strong></div>
     </section>
+    <PwaInstallPanel />
     <BackupPanel
       entryCount={entryCount}
       categoryCount={categoryCount}

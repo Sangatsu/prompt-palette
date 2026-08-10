@@ -4,3 +4,15 @@ dist
 *.local
 *.log
 work/npm-cache
+
+# Local secrets and personal backup data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+prompt-dictionary*.json
+backup*.json

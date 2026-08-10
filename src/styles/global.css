@@ -9,16 +9,20 @@
   --line: #deddd6;
   --accent: #e96f4a;
   --green: #788f6c;
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; }
-button, input { font: inherit; }
-button { -webkit-tap-highlight-color: transparent; }
+html { min-height: 100%; background: #ebe9e2; }
+body { margin: 0; min-width: 320px; min-height: 100vh; min-height: 100dvh; overscroll-behavior-y: none; }
+button, input, select, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: 1180px;
   margin: 0 auto;
   background: var(--paper);
@@ -27,11 +31,11 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .app-header {
-  height: 82px;
+  min-height: calc(82px + env(safe-area-inset-top));
   display: flex;
   align-items: center;
   gap: 13px;
-  padding: env(safe-area-inset-top) 22px 0;
+  padding: calc(10px + env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 10px max(22px, env(safe-area-inset-left));
   border-bottom: 1px solid var(--line);
 }
 
@@ -41,6 +45,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .app-header h1 { font-size: 18px; margin: -2px 0 0; letter-spacing: -.02em; }
 .eyebrow, .section-kicker { margin: 0; font-size: 10px; letter-spacing: .18em; font-weight: 700; color: var(--accent); }
 .icon-button { margin-left: auto; border: 0; background: transparent; font-weight: 700; letter-spacing: 2px; color: var(--muted); width: 44px; height: 44px; }
+.pwa-banner { position: sticky; top: 0; z-index: 10; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); font-size: 11px; font-weight: 700; text-align: center; }
+.pwa-banner.offline { background: #3e443b; color: white; }
+.pwa-banner.update { background: #fff0d8; color: #7a5524; }
+.pwa-banner.ready { background: #e4ecdf; color: #536c49; }
+.pwa-banner button { min-height: 34px; border: 0; border-radius: 18px; padding: 0 12px; background: var(--ink); color: white; font-size: 10px; font-weight: 700; cursor: pointer; }
+.pwa-banner.ready button { width: 34px; padding: 0; background: transparent; color: inherit; font-size: 17px; }
 
 .screen { padding: 0 20px; }
 .intro-block { padding: 43px 2px 28px; }
@@ -105,7 +115,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .no-results-state p { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0 auto 18px; }
 .compose-results-empty { padding-bottom: 30px; }
 
-.bottom-navigation { position: fixed; bottom: 0; left: max(0px, calc((100vw - 1180px) / 2)); right: max(0px, calc((100vw - 1180px) / 2)); height: calc(68px + env(safe-area-inset-bottom)); padding: 4px 10px env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(3, 1fr); background: rgb(247 245 240 / 94%); backdrop-filter: blur(18px); border-top: 1px solid var(--line); z-index: 4; }
+.bottom-navigation { position: fixed; bottom: 0; left: max(0px, calc((100vw - 1180px) / 2)); right: max(0px, calc((100vw - 1180px) / 2)); height: calc(68px + env(safe-area-inset-bottom)); padding: 4px max(10px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px, env(safe-area-inset-left)); display: grid; grid-template-columns: repeat(3, 1fr); background: rgb(247 245 240 / 94%); backdrop-filter: blur(18px); border-top: 1px solid var(--line); z-index: 4; }
 .bottom-navigation button { border: 0; background: transparent; color: #8a8c86; display: flex; flex-direction: column; gap: 2px; justify-content: center; align-items: center; font-size: 11px; font-weight: 600; }
 .bottom-navigation button.is-active { color: var(--ink); }
 .nav-icon { font-size: 21px; line-height: 1; }
@@ -260,6 +270,11 @@ button { -webkit-tap-highlight-color: transparent; }
 .settings-screen { padding-top: 42px; padding-bottom: 50px; max-width: 760px; }
 .settings-screen h2 { margin: 9px 0 10px; font-size: clamp(30px, 8vw, 46px); letter-spacing: -.05em; }
 .settings-screen .settings-list { margin-top: 28px; }
+.pwa-install-card { margin-top: 15px; display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: start; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: #fff0d8; }
+.pwa-install-card.installed { background: #e4ecdf; }
+.pwa-install-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: var(--ink); color: white; font-size: 22px; font-weight: 700; }
+.pwa-install-card h3 { margin: 5px 0 6px; font-size: 15px; }
+.pwa-install-card > div:last-child > p:last-child { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.65; }
 .backup-card { margin-top: 15px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: white; box-shadow: 0 8px 26px rgb(39 42 37 / 4%); }
 .backup-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .backup-card h3 { margin: 5px 0 0; font-size: 18px; }
@@ -330,6 +345,14 @@ button { -webkit-tap-highlight-color: transparent; }
   .settings-screen { padding: 54px 48px 70px; }
 }
 
+@media (max-width: 759px) {
+  input, select, textarea { font-size: 16px !important; }
+  .screen { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+  .prompt-dock { left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); }
+  .modal-panel { max-height: calc(100dvh - env(safe-area-inset-top)); }
+  .backup-actions { grid-template-columns: 1fr; }
+}
+
 @media (display-mode: standalone) {
-  .app-header { padding-top: env(safe-area-inset-top); height: calc(76px + env(safe-area-inset-top)); }
+  .app-header { min-height: calc(76px + env(safe-area-inset-top)); }
 }

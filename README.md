@@ -22,7 +22,7 @@ npm run dev
 3. ✅ 日本語検索と英語候補選択
 4. ✅ プロンプト編集・並べ替え・コピー
 5. ✅ 辞書一覧の検索・絞り込み、JSON入出力
-6. PWA・オフライン・iPhone表示の最終調整
+6. ✅ PWA・オフライン・iPhone表示の最終調整
 7. Google OAuthとGoogle Driveへの手動バックアップ・復元
 
 ## 現在できること
@@ -42,6 +42,18 @@ npm run dev
 - 辞書・カテゴリのJSONエクスポート
 - JSONインポート時の追加マージと完全置換
 - バックアップ形式の検証と完全置換前の二段階確認
+- iPhoneのホーム画面へ追加できるPWA設定
+- 保存済み辞書を使ったオフライン検索・プロンプト作成
+- アプリ更新とオフライン状態の通知
+- iPhoneのセーフエリアと入力時ズームへの対応
+
+## iPhoneで使う
+
+`main` ブランチへマージすると、GitHub ActionsがGitHub Pages向けのPWAをビルドします。初回のみリポジトリの **Settings → Pages → Source** で **GitHub Actions** を選択してください。
+
+公開後、iPhoneのSafariで `https://sangatsu.github.io/pixai-prompt-palette/` を開き、共有メニューから「ホーム画面に追加」を選びます。一度オンラインで開けば、保存済みの辞書検索とプロンプト作成をオフラインでも利用できます。
+
+PWAアイコンを再生成するときは `npm run icons` を実行します。
 
 ## フォルダ構成
 
