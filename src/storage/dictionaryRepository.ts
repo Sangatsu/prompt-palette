@@ -36,6 +36,17 @@ export const categoryRepository = {
     await (await getDatabase()).put('categories', category)
   },
 
+  async remove(id: string): Promise<void> {
+    const database = await getDatabase()
+    const usedEntries = await database.getAllFromIndex('entries', 'by-category', id)
+
+    if (usedEntries.length > 0) {
+      throw new Error('CATEGORY_IN_USE')
+    }
+
+    await database.delete('categories', id)
+  },
+
   async saveAll(categories: Category[]): Promise<void> {
     const database = await getDatabase()
     const transaction = database.transaction('categories', 'readwrite')

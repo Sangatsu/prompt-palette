@@ -4,21 +4,40 @@ import { AppHeader } from '../components/layout/AppHeader'
 import { ComposeScreen } from '../features/compose/ComposeScreen'
 import { DictionaryScreen } from '../features/dictionary/DictionaryScreen'
 import { SettingsScreen } from '../features/settings/SettingsScreen'
-import { useStorageStatus } from '../hooks/useStorageStatus'
+import { useDictionaryData } from '../hooks/useDictionaryData'
+import { usePromptBuilder } from '../hooks/usePromptBuilder'
 
 export const App = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('compose')
-  const storage = useStorageStatus()
+  const dictionary = useDictionaryData()
+  const prompt = usePromptBuilder()
 
   return (
     <div className="app-shell">
       <AppHeader />
-      {storage.state === 'error' && (
+      {dictionary.status === 'error' && (
         <div className="error-banner" role="alert">ローカルデータベースを開けませんでした。</div>
       )}
-      {activeTab === 'compose' && <ComposeScreen entryCount={storage.entryCount} />}
+      {activeTab === 'compose' && (
+        <ComposeScreen
+          entries={dictionary.entries}
+          categories={dictionary.categories}
+          promptItems={prompt.items}
+          promptText={prompt.promptText}
+          onAddOption={prompt.addOption}
+          isSelected={prompt.isSelected}
+          onOpenDictionary={() => setActiveTab('dictionary')}
+        />
+      )}
       {activeTab === 'dictionary' && (
-        <DictionaryScreen entryCount={storage.entryCount} categoryCount={storage.categoryCount} />
+        <DictionaryScreen
+          entries={dictionary.entries}
+          categories={dictionary.categories}
+          onSaveEntry={dictionary.saveEntry}
+          onRemoveEntry={dictionary.removeEntry}
+          onSaveCategory={dictionary.saveCategory}
+          onRemoveCategory={dictionary.removeCategory}
+        />
       )}
       {activeTab === 'settings' && <SettingsScreen />}
       <BottomNavigation activeTab={activeTab} onChange={setActiveTab} />
