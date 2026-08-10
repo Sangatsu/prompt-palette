@@ -42,7 +42,14 @@ export const App = () => {
           onRemoveCategory={dictionary.removeCategory}
         />
       )}
-      {activeTab === 'settings' && <SettingsScreen />}
+      {activeTab === 'settings' && (
+        <SettingsScreen
+          entryCount={dictionary.entries.length}
+          categoryCount={dictionary.categories.length}
+          onCreateBackup={dictionary.createBackup}
+          onRestoreBackup={dictionary.restoreBackup}
+        />
+      )}
       <BottomNavigation activeTab={activeTab} onChange={setActiveTab} />
     </div>
   )

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { EntryInput } from '../../hooks/useDictionaryData'
 import type { Category, PromptDictionaryEntry } from '../../types/dictionary'
 import { CategoryManager } from './CategoryManager'
 import { DictionaryEntryForm } from './DictionaryEntryForm'
+import { filterDictionaryEntries } from './filterDictionaryEntries'
 
 type Props = {
   entries: PromptDictionaryEntry[]
@@ -25,6 +26,12 @@ export const DictionaryScreen = ({
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false)
   const [message, setMessage] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const filteredEntries = useMemo(
+    () => filterDictionaryEntries(entries, searchQuery, categoryFilter),
+    [entries, searchQuery, categoryFilter],
+  )
 
   const categoryName = (categoryId: string) => (
     categories.find((category) => category.id === categoryId)?.name ?? '未分類'
@@ -75,6 +82,29 @@ export const DictionaryScreen = ({
         <article><strong>{entries.reduce((total, entry) => total + entry.englishOptions.length, 0)}</strong><span>英語候補</span></article>
       </div>
 
+      {entries.length > 0 && (
+        <section className="dictionary-filters" aria-label="辞書の検索と絞り込み">
+          <label className="dictionary-search-field">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="日本語・別名・英語表現を検索"
+              aria-label="辞書を検索"
+            />
+            {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label="辞書の検索語を消去">×</button>}
+          </label>
+          <label className="category-filter-field">
+            <span>カテゴリ</span>
+            <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="カテゴリで絞り込み">
+              <option value="">すべて</option>
+              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
+          </label>
+        </section>
+      )}
+
       {message && (
         <button className="toast-message" type="button" onClick={() => setMessage('')} aria-label="通知を閉じる">
           <span>✓</span>{message}
@@ -88,13 +118,20 @@ export const DictionaryScreen = ({
           <p>日本語キーワードに、よく使う英語候補と意味のメモを登録できます。</p>
           <button className="primary-button" type="button" onClick={openCreateForm}>表現を登録</button>
         </section>
+      ) : filteredEntries.length === 0 ? (
+        <section className="dictionary-no-results">
+          <span aria-hidden="true">⌕</span>
+          <h3>条件に合う項目がありません</h3>
+          <p>検索語やカテゴリを変更してみてください。</p>
+          <button className="secondary-button" type="button" onClick={() => { setSearchQuery(''); setCategoryFilter('') }}>絞り込みを解除</button>
+        </section>
       ) : (
         <section className="dictionary-list" aria-label="登録済み辞書">
           <div className="list-heading">
-            <h3>登録済みの表現</h3>
+            <h3>{searchQuery || categoryFilter ? `${filteredEntries.length}件の検索結果` : '登録済みの表現'}</h3>
             <span>更新が新しい順</span>
           </div>
-          {entries.map((entry) => (
+          {filteredEntries.map((entry) => (
             <article className="dictionary-entry-card" key={entry.id}>
               <div className="entry-card-main">
                 <div className="entry-title-row">

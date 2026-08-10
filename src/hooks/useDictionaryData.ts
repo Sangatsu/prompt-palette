@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { categoryRepository, dictionaryRepository } from '../storage/dictionaryRepository'
 import { initializeStorage } from '../storage/initializeStorage'
 import type { Category, EnglishOption, PromptDictionaryEntry } from '../types/dictionary'
+import { createBackup, importBackup } from '../services/backupService'
+import type { BackupData, ImportMode } from '../types/backup'
 
 export type EntryInput = {
   japanese: string
@@ -112,6 +114,11 @@ export const useDictionaryData = () => {
     await reload()
   }
 
+  const restoreBackup = async (backup: BackupData, mode: ImportMode) => {
+    await importBackup(backup, mode)
+    await reload()
+  }
+
   return {
     ...state,
     reload,
@@ -119,5 +126,7 @@ export const useDictionaryData = () => {
     removeEntry,
     saveCategory,
     removeCategory,
+    createBackup,
+    restoreBackup,
   }
 }
