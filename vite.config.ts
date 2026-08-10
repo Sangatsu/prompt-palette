@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['app-icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
       manifest: {
-        name: 'Prompt Palette for PixAI',
+        name: 'Prompt Palette',
         short_name: 'Prompt Palette',
         description: '自分の辞書から画像生成AI向け英語プロンプトを組み立てるツール',
         id: './',

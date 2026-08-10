@@ -1,6 +1,8 @@
-# Prompt Palette for PixAI
+# Prompt Palette
 
-自分で登録した日本語・英語対応辞書から、画像生成AI向けの英語プロンプトを組み立てるローカルファーストPWAです。
+自分で登録した日本語・英語対応辞書から、PixAIを含む画像生成サービス向けの英語プロンプトを組み立てるローカルファーストPWAです。
+
+本プロジェクトは個人開発の非公式ツールであり、PixAIの運営元との提携・承認関係はありません。
 
 ## 開発
 
@@ -51,7 +53,7 @@ npm run dev
 
 `main` ブランチへマージすると、GitHub ActionsがGitHub Pages向けのPWAをビルドします。初回のみリポジトリの **Settings → Pages → Source** で **GitHub Actions** を選択してください。
 
-公開後、iPhoneのSafariで `https://sangatsu.github.io/pixai-prompt-palette/` を開き、共有メニューから「ホーム画面に追加」を選びます。一度オンラインで開けば、保存済みの辞書検索とプロンプト作成をオフラインでも利用できます。
+公開後、iPhoneのSafariで `https://sangatsu.github.io/prompt-palette/` を開き、共有メニューから「ホーム画面に追加」を選びます。一度オンラインで開けば、保存済みの辞書検索とプロンプト作成をオフラインでも利用できます。
 
 PWAアイコンを再生成するときは `npm run icons` を実行します。
 
