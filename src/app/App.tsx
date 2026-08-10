@@ -26,6 +26,9 @@ export const App = () => {
           promptText={prompt.promptText}
           onAddOption={prompt.addOption}
           isSelected={prompt.isSelected}
+          onRemovePromptItem={prompt.removeItem}
+          onMovePromptItem={prompt.moveItem}
+          onClearPrompt={prompt.clearItems}
           onOpenDictionary={() => setActiveTab('dictionary')}
         />
       )}

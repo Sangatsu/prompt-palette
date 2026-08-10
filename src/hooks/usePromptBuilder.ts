@@ -27,7 +27,28 @@ export const usePromptBuilder = () => {
     item.sourceEntryId === entryId && item.sourceOptionId === optionId
   ))
 
+  const removeItem = (id: string) => {
+    setItems((current) => current.filter((item) => item.id !== id))
+  }
+
+  const moveItem = (id: string, direction: 'up' | 'down') => {
+    setItems((current) => {
+      const currentIndex = current.findIndex((item) => item.id === id)
+      if (currentIndex < 0) return current
+
+      const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1
+      if (targetIndex < 0 || targetIndex >= current.length) return current
+
+      const next = [...current]
+      const [movedItem] = next.splice(currentIndex, 1)
+      next.splice(targetIndex, 0, movedItem)
+      return next
+    })
+  }
+
+  const clearItems = () => setItems([])
+
   const promptText = useMemo(() => items.map((item) => item.english).join(', '), [items])
 
-  return { items, promptText, addOption, isSelected }
+  return { items, promptText, addOption, isSelected, removeItem, moveItem, clearItems }
 }

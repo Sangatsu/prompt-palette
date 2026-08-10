@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { EnglishOption, Category, PromptDictionaryEntry } from '../../types/dictionary'
 import type { PromptItem } from '../../types/prompt'
+import { PromptEditor } from './PromptEditor'
 import { searchDictionary } from './searchDictionary'
 
 type Props = {
@@ -10,6 +11,9 @@ type Props = {
   promptText: string
   onAddOption: (entry: PromptDictionaryEntry, option: EnglishOption) => void
   isSelected: (entryId: string, optionId: string) => boolean
+  onRemovePromptItem: (id: string) => void
+  onMovePromptItem: (id: string, direction: 'up' | 'down') => void
+  onClearPrompt: () => void
   onOpenDictionary: () => void
 }
 
@@ -20,9 +24,13 @@ export const ComposeScreen = ({
   promptText,
   onAddOption,
   isSelected,
+  onRemovePromptItem,
+  onMovePromptItem,
+  onClearPrompt,
   onOpenDictionary,
 }: Props) => {
   const [query, setQuery] = useState('')
+  const [isPromptEditorOpen, setIsPromptEditorOpen] = useState(false)
   const results = useMemo(() => searchDictionary(entries, query), [entries, query])
 
   const categoryName = (categoryId: string) => (
@@ -115,13 +123,29 @@ export const ComposeScreen = ({
       )}
 
       <aside className={`prompt-dock${promptItems.length > 0 ? ' has-items' : ''}`} aria-label="現在のプロンプト" aria-live="polite">
-        <div>
-          <span className="status-dot" />
-          <strong>現在のプロンプト</strong>
-          <small>{promptItems.length} phrases</small>
-        </div>
-        <p>{promptText || '英語候補をタップすると、ここに追加されます'}</p>
+        <button className="prompt-dock-trigger" type="button" onClick={() => setIsPromptEditorOpen(true)} disabled={promptItems.length === 0}>
+          <span className="prompt-dock-content">
+            <span className="prompt-dock-heading">
+              <span className="status-dot" />
+              <strong>現在のプロンプト</strong>
+              <small>{promptItems.length} phrases</small>
+            </span>
+            <span className="prompt-dock-text">{promptText || '英語候補をタップすると、ここに追加されます'}</span>
+          </span>
+          {promptItems.length > 0 && <span className="prompt-dock-open" aria-hidden="true">編集 ›</span>}
+        </button>
       </aside>
+
+      {isPromptEditorOpen && (
+        <PromptEditor
+          items={promptItems}
+          promptText={promptText}
+          onRemove={onRemovePromptItem}
+          onMove={onMovePromptItem}
+          onClear={onClearPrompt}
+          onClose={() => setIsPromptEditorOpen(false)}
+        />
+      )}
     </main>
   )
 }
