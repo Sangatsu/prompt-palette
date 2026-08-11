@@ -8,11 +8,13 @@ import { SettingsScreen } from '../features/settings/SettingsScreen'
 import { useDictionaryData } from '../hooks/useDictionaryData'
 import { useGoogleDriveAutoBackup } from '../hooks/useGoogleDriveAutoBackup'
 import { usePromptBuilder } from '../hooks/usePromptBuilder'
+import { useAppearance } from '../hooks/useAppearance'
 
 export const App = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('compose')
   const dictionary = useDictionaryData()
   const prompt = usePromptBuilder()
+  const appearance = useAppearance()
   const driveBackup = useGoogleDriveAutoBackup({
     dataRevision: dictionary.dataRevision,
     isDataReady: dictionary.status === 'ready',
@@ -64,6 +66,7 @@ export const App = () => {
           onCreateBackup={dictionary.createBackup}
           onRestoreBackup={dictionary.restoreBackup}
           driveBackup={driveBackup}
+          appearance={appearance}
         />
       )}
       <BottomNavigation activeTab={activeTab} onChange={setActiveTab} />
