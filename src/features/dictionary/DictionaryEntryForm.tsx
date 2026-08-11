@@ -13,31 +13,39 @@ type DraftEnglishOption = {
 
 type Props = {
   entry?: PromptDictionaryEntry
+  initialEnglish?: string
   categories: Category[]
   onSave: (input: EntryInput, existing?: PromptDictionaryEntry) => Promise<void>
   onClose: () => void
 }
 
-const createBlankOption = (): DraftEnglishOption => ({
+const createBlankOption = (english = ''): DraftEnglishOption => ({
   key: crypto.randomUUID(),
-  english: '',
+  english,
   meaning: '',
   memo: '',
 })
 
-export const DictionaryEntryForm = ({ entry, categories, onSave, onClose }: Props) => {
+const createDraftOptions = (entry?: PromptDictionaryEntry, initialEnglish?: string) => {
+  const options: DraftEnglishOption[] = entry?.englishOptions.map((option) => ({
+    key: option.id,
+    id: option.id,
+    english: option.english,
+    meaning: option.meaning ?? '',
+    memo: option.memo ?? '',
+  })) ?? []
+
+  if (initialEnglish) options.push(createBlankOption(initialEnglish))
+  return options.length > 0 ? options : [createBlankOption()]
+}
+
+export const DictionaryEntryForm = ({ entry, initialEnglish, categories, onSave, onClose }: Props) => {
   const [japanese, setJapanese] = useState(entry?.japanese ?? '')
   const [categoryId, setCategoryId] = useState(entry?.categoryId ?? categories[0]?.id ?? '')
   const [aliases, setAliases] = useState(entry?.aliases.join('、') ?? '')
   const [memo, setMemo] = useState(entry?.memo ?? '')
   const [englishOptions, setEnglishOptions] = useState<DraftEnglishOption[]>(
-    entry?.englishOptions.map((option) => ({
-      key: option.id,
-      id: option.id,
-      english: option.english,
-      meaning: option.meaning ?? '',
-      memo: option.memo ?? '',
-    })) ?? [createBlankOption()],
+    createDraftOptions(entry, initialEnglish),
   )
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -99,6 +107,12 @@ export const DictionaryEntryForm = ({ entry, categories, onSave, onClose }: Prop
       wide
     >
       <form className="entry-form" onSubmit={handleSubmit}>
+        {initialEnglish && (
+          <p className="prefill-note">
+            <span aria-hidden="true">↗</span>
+            {entry ? <><strong>{initialEnglish}</strong> を新しい英語候補に追加しました</> : <>セットから <strong>{initialEnglish}</strong> を引き継ぎました</>}
+          </p>
+        )}
         <div className="form-grid">
           <label className="form-field">
             <span>日本語キーワード <b>必須</b></span>

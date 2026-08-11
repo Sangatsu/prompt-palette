@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react'
 import type { PresetInput } from '../../hooks/useDictionaryData'
 import type { PromptPreset } from '../../types/dictionary'
+import { promptTagKey } from './parsePromptTags'
 import { PresetForm } from './PresetForm'
 
 type Props = {
   presets: PromptPreset[]
+  registeredTagKeys: ReadonlySet<string>
   onSave: (input: PresetInput, existing?: PromptPreset) => Promise<void>
   onRemove: (id: string) => Promise<void>
+  onRegisterTag: (tag: string) => void
+  onRegisterTags: (tags: string[]) => void
   onMessage: (message: string) => void
 }
 
 const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase('ja-JP').trim()
 
-export const PresetCollection = ({ presets, onSave, onRemove, onMessage }: Props) => {
+export const PresetCollection = ({ presets, registeredTagKeys, onSave, onRemove, onRegisterTag, onRegisterTags, onMessage }: Props) => {
   const [query, setQuery] = useState('')
   const [editingPreset, setEditingPreset] = useState<PromptPreset>()
   const [isFormOpen, setIsFormOpen] = useState(false)
@@ -76,8 +80,9 @@ export const PresetCollection = ({ presets, onSave, onRemove, onMessage }: Props
             <h3>{query ? `${filteredPresets.length}件の検索結果` : '登録済みのセット'}</h3>
             <span>更新が新しい順</span>
           </div>
-          {filteredPresets.map((preset) => (
-            <article className="preset-card" key={preset.id}>
+          {filteredPresets.map((preset) => {
+            const unregisteredTags = preset.tags.filter((tag) => !registeredTagKeys.has(promptTagKey(tag)))
+            return <article className="preset-card" key={preset.id}>
               <header>
                 <div><span className="preset-badge">SET</span><h3>{preset.name}</h3></div>
                 <div className="entry-actions">
@@ -86,11 +91,35 @@ export const PresetCollection = ({ presets, onSave, onRemove, onMessage }: Props
                 </div>
               </header>
               {preset.aliases.length > 0 && <p className="entry-aliases">別名：{preset.aliases.join('、')}</p>}
-              <div className="preset-tags">{preset.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-              <footer><strong>{preset.tags.length}</strong> tags</footer>
+              <div className="preset-transfer-list" aria-label={`${preset.name}のタグ`}>
+                {preset.tags.map((tag) => {
+                  const isRegistered = registeredTagKeys.has(promptTagKey(tag))
+                  return (
+                    <div className={isRegistered ? 'is-registered' : ''} key={tag}>
+                      <span>{tag}</span>
+                      <button
+                        type="button"
+                        onClick={() => onRegisterTag(tag)}
+                        disabled={isRegistered}
+                        aria-label={isRegistered ? `${tag}は単語辞書に登録済み` : `${tag}を単語辞書に登録`}
+                      >
+                        {isRegistered ? '登録済み' : '＋ 辞書へ'}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+              <footer>
+                <span><strong>{preset.tags.length}</strong> tags</span>
+                {unregisteredTags.length > 0 && (
+                  <button type="button" onClick={() => onRegisterTags(unregisteredTags)}>
+                    未登録をまとめて辞書へ <strong>{unregisteredTags.length}</strong>
+                  </button>
+                )}
+              </footer>
               {preset.memo && <p className="entry-memo">{preset.memo}</p>}
             </article>
-          ))}
+          })}
         </section>
       )}
 

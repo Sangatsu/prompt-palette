@@ -7,12 +7,13 @@ import { parsePromptTags, promptTagKey } from './parsePromptTags'
 type Props = {
   categories: Category[]
   entries: PromptDictionaryEntry[]
+  initialSource?: string
   onSave: (inputs: EntryInput[]) => Promise<void>
   onClose: () => void
 }
 
-export const BulkDictionaryImport = ({ categories, entries, onSave, onClose }: Props) => {
-  const [source, setSource] = useState('')
+export const BulkDictionaryImport = ({ categories, entries, initialSource = '', onSave, onClose }: Props) => {
+  const [source, setSource] = useState(initialSource)
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? '')
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
@@ -47,16 +48,16 @@ export const BulkDictionaryImport = ({ categories, entries, onSave, onClose }: P
   }
 
   return (
-    <Modal title="プロンプトからまとめて登録" eyebrow="BULK IMPORT" onClose={onClose} wide>
+    <Modal title={initialSource ? 'セットからまとめて登録' : 'プロンプトからまとめて登録'} eyebrow="BULK IMPORT" onClose={onClose} wide>
       <form className="entry-form bulk-import-form" onSubmit={handleSubmit}>
         <label className="form-field">
-          <span>プロンプトを貼り付け</span>
+          <span>{initialSource ? 'セット内の未登録タグ' : 'プロンプトを貼り付け'}</span>
           <textarea
             value={source}
             onChange={(event) => setSource(event.target.value)}
             placeholder="solo, blond hair, green eyes, on bed"
             rows={6}
-            autoFocus
+            autoFocus={!initialSource}
           />
           <small>カンマ・読点・改行で区切ります。前後の空白と同じタグの重複は自動で整理されます。</small>
         </label>

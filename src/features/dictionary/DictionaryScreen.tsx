@@ -5,7 +5,9 @@ import { CategoryManager } from './CategoryManager'
 import { BulkDictionaryImport } from './BulkDictionaryImport'
 import { DictionaryEntryForm } from './DictionaryEntryForm'
 import { filterDictionaryEntries } from './filterDictionaryEntries'
+import { promptTagKey } from './parsePromptTags'
 import { PresetCollection } from './PresetCollection'
+import { PresetTagDictionaryAction } from './PresetTagDictionaryAction'
 
 type Props = {
   entries: PromptDictionaryEntry[]
@@ -34,9 +36,12 @@ export const DictionaryScreen = ({
 }: Props) => {
   const [activeCollection, setActiveCollection] = useState<'words' | 'presets'>('words')
   const [editingEntry, setEditingEntry] = useState<PromptDictionaryEntry>()
+  const [initialEnglish, setInitialEnglish] = useState('')
+  const [selectedPresetTag, setSelectedPresetTag] = useState('')
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
+  const [bulkInitialSource, setBulkInitialSource] = useState('')
   const [message, setMessage] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
@@ -44,6 +49,9 @@ export const DictionaryScreen = ({
     () => filterDictionaryEntries(entries, searchQuery, categoryFilter),
     [entries, searchQuery, categoryFilter],
   )
+  const registeredTagKeys = useMemo(() => new Set(
+    entries.flatMap((entry) => entry.englishOptions.map((option) => promptTagKey(option.english))),
+  ), [entries])
 
   const categoryName = (categoryId: string) => (
     categories.find((category) => category.id === categoryId)?.name ?? '未分類'
@@ -51,12 +59,41 @@ export const DictionaryScreen = ({
 
   const openCreateForm = () => {
     setEditingEntry(undefined)
+    setInitialEnglish('')
     setIsEntryFormOpen(true)
   }
 
   const openEditForm = (entry: PromptDictionaryEntry) => {
     setEditingEntry(entry)
+    setInitialEnglish('')
     setIsEntryFormOpen(true)
+  }
+
+  const openCreateFormFromPresetTag = (tag: string) => {
+    if (categories.length === 0) {
+      setMessage('単語辞書へ登録する前にカテゴリを作成してください')
+      return
+    }
+    setSelectedPresetTag('')
+    setEditingEntry(undefined)
+    setInitialEnglish(tag)
+    setIsEntryFormOpen(true)
+  }
+
+  const openAddTagToEntry = (entry: PromptDictionaryEntry, tag: string) => {
+    setSelectedPresetTag('')
+    setEditingEntry(entry)
+    setInitialEnglish(tag)
+    setIsEntryFormOpen(true)
+  }
+
+  const openBulkImport = (tags: string[] = []) => {
+    if (categories.length === 0) {
+      setMessage('まとめて登録する前にカテゴリを作成してください')
+      return
+    }
+    setBulkInitialSource(tags.join(', '))
+    setIsBulkImportOpen(true)
   }
 
   const handleSaveEntry = async (input: EntryInput, existing?: PromptDictionaryEntry) => {
@@ -84,7 +121,7 @@ export const DictionaryScreen = ({
         </div>
         {activeCollection === 'words' && <div className="dictionary-heading-actions">
           <button className="secondary-button" type="button" onClick={() => setIsCategoryManagerOpen(true)}>カテゴリ管理</button>
-          <button className="secondary-button" type="button" onClick={() => setIsBulkImportOpen(true)} disabled={categories.length === 0}>まとめて登録</button>
+          <button className="secondary-button" type="button" onClick={() => openBulkImport()} disabled={categories.length === 0}>まとめて登録</button>
           <button className="primary-button" type="button" onClick={openCreateForm} disabled={categories.length === 0}>＋ 新規登録</button>
         </div>}
       </header>
@@ -136,7 +173,7 @@ export const DictionaryScreen = ({
           <h3>最初の表現を登録しましょう</h3>
           <p>日本語キーワードに、よく使う英語候補と意味のメモを登録できます。</p>
           <button className="primary-button" type="button" onClick={openCreateForm}>表現を登録</button>
-          <button className="secondary-button bulk-empty-action" type="button" onClick={() => setIsBulkImportOpen(true)}>カンマ区切りでまとめて登録</button>
+          <button className="secondary-button bulk-empty-action" type="button" onClick={() => openBulkImport()}>カンマ区切りでまとめて登録</button>
         </section>
       ) : filteredEntries.length === 0 ? (
         <section className="dictionary-no-results">
@@ -181,16 +218,35 @@ export const DictionaryScreen = ({
         </section>
       )}
       </> : (
-        <PresetCollection presets={presets} onSave={onSavePreset} onRemove={onRemovePreset} onMessage={setMessage} />
+        <PresetCollection
+          presets={presets}
+          registeredTagKeys={registeredTagKeys}
+          onSave={onSavePreset}
+          onRemove={onRemovePreset}
+          onRegisterTag={setSelectedPresetTag}
+          onRegisterTags={openBulkImport}
+          onMessage={setMessage}
+        />
+      )}
+
+      {selectedPresetTag && (
+        <PresetTagDictionaryAction
+          tag={selectedPresetTag}
+          entries={entries}
+          onCreateNew={() => openCreateFormFromPresetTag(selectedPresetTag)}
+          onAddToEntry={(entry) => openAddTagToEntry(entry, selectedPresetTag)}
+          onClose={() => setSelectedPresetTag('')}
+        />
       )}
 
       {isEntryFormOpen && (
         <DictionaryEntryForm
           key={editingEntry?.id ?? 'new-entry'}
           entry={editingEntry}
+          initialEnglish={initialEnglish}
           categories={categories}
           onSave={handleSaveEntry}
-          onClose={() => setIsEntryFormOpen(false)}
+          onClose={() => { setIsEntryFormOpen(false); setInitialEnglish('') }}
         />
       )}
       {isCategoryManagerOpen && (
@@ -204,13 +260,15 @@ export const DictionaryScreen = ({
       )}
       {isBulkImportOpen && (
         <BulkDictionaryImport
+          key={bulkInitialSource || 'manual-bulk-import'}
           categories={categories}
           entries={entries}
+          initialSource={bulkInitialSource}
           onSave={async (inputs) => {
             await onSaveEntries(inputs)
             setMessage(`${inputs.length}件を辞書に登録しました`)
           }}
-          onClose={() => setIsBulkImportOpen(false)}
+          onClose={() => { setIsBulkImportOpen(false); setBulkInitialSource('') }}
         />
       )}
     </main>
