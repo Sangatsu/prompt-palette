@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { categoryRepository, dictionaryRepository } from '../storage/dictionaryRepository'
+import { categoryRepository, dictionaryRepository, presetRepository } from '../storage/dictionaryRepository'
 import { initializeStorage } from '../storage/initializeStorage'
-import type { Category, EnglishOption, PromptDictionaryEntry } from '../types/dictionary'
+import type { Category, EnglishOption, PromptDictionaryEntry, PromptPreset } from '../types/dictionary'
 import { createBackup, importBackup } from '../services/backupService'
 import type { BackupData, ImportMode } from '../types/backup'
 
@@ -13,20 +13,32 @@ export type EntryInput = {
   memo?: string
 }
 
+export type PresetInput = {
+  name: string
+  aliases: string[]
+  tags: string[]
+  memo?: string
+}
+
 type DictionaryState = {
   status: 'loading' | 'ready' | 'error'
   entries: PromptDictionaryEntry[]
+  presets: PromptPreset[]
   categories: Category[]
 }
 
 const initialState: DictionaryState = {
   status: 'loading',
   entries: [],
+  presets: [],
   categories: [],
 }
 
 const sortEntries = (entries: PromptDictionaryEntry[]) =>
   [...entries].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+
+const sortPresets = (presets: PromptPreset[]) =>
+  [...presets].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 
 const createEntry = (input: EntryInput, existing?: PromptDictionaryEntry): PromptDictionaryEntry => {
   const now = new Date().toISOString()
@@ -51,11 +63,12 @@ export const useDictionaryData = () => {
   const [state, setState] = useState<DictionaryState>(initialState)
 
   const reload = useCallback(async () => {
-    const [entries, categories] = await Promise.all([
+    const [entries, presets, categories] = await Promise.all([
       dictionaryRepository.getAll(),
+      presetRepository.getAll(),
       categoryRepository.getAll(),
     ])
-    setState({ status: 'ready', entries: sortEntries(entries), categories })
+    setState({ status: 'ready', entries: sortEntries(entries), presets: sortPresets(presets), categories })
   }, [])
 
   useEffect(() => {
@@ -64,12 +77,13 @@ export const useDictionaryData = () => {
     const prepare = async () => {
       try {
         await initializeStorage()
-        const [entries, categories] = await Promise.all([
+        const [entries, presets, categories] = await Promise.all([
           dictionaryRepository.getAll(),
+          presetRepository.getAll(),
           categoryRepository.getAll(),
         ])
         if (active) {
-          setState({ status: 'ready', entries: sortEntries(entries), categories })
+          setState({ status: 'ready', entries: sortEntries(entries), presets: sortPresets(presets), categories })
         }
       } catch {
         if (active) setState((current) => ({ ...current, status: 'error' }))
@@ -89,6 +103,25 @@ export const useDictionaryData = () => {
 
   const saveEntries = async (inputs: EntryInput[]) => {
     await dictionaryRepository.saveAll(inputs.map((input) => createEntry(input)))
+    await reload()
+  }
+
+  const savePreset = async (input: PresetInput, existing?: PromptPreset) => {
+    const now = new Date().toISOString()
+    await presetRepository.save({
+      id: existing?.id ?? crypto.randomUUID(),
+      name: input.name.trim(),
+      aliases: input.aliases.map((alias) => alias.trim()).filter(Boolean),
+      tags: input.tags.map((tag) => tag.trim()).filter(Boolean),
+      memo: input.memo?.trim() || undefined,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    })
+    await reload()
+  }
+
+  const removePreset = async (id: string) => {
+    await presetRepository.remove(id)
     await reload()
   }
 
@@ -131,6 +164,8 @@ export const useDictionaryData = () => {
     reload,
     saveEntry,
     saveEntries,
+    savePreset,
+    removePreset,
     removeEntry,
     saveCategory,
     removeCategory,

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { EnglishOption, PromptDictionaryEntry } from '../types/dictionary'
+import type { EnglishOption, PromptDictionaryEntry, PromptPreset } from '../types/dictionary'
 import type { PromptItem } from '../types/prompt'
 
 export const usePromptBuilder = () => {
@@ -27,6 +27,30 @@ export const usePromptBuilder = () => {
     item.sourceEntryId === entryId && item.sourceOptionId === optionId
   ))
 
+  const addPreset = (preset: PromptPreset) => {
+    const collectNewTags = (current: PromptItem[]) => {
+      const existingTags = new Set(current.map((item) => item.english.trim().toLocaleLowerCase()))
+      return preset.tags.filter((tag) => {
+        const key = tag.trim().toLocaleLowerCase()
+        if (existingTags.has(key)) return false
+        existingTags.add(key)
+        return true
+      })
+    }
+    const tagsToAdd = collectNewTags(items)
+    setItems((current) => {
+      const nextItems = collectNewTags(current).map((tag) => ({
+        id: crypto.randomUUID(),
+        sourcePresetId: preset.id,
+        japanese: preset.name,
+        english: tag,
+        addedAt: new Date().toISOString(),
+      }))
+      return [...current, ...nextItems]
+    })
+    return { added: tagsToAdd.length, skipped: preset.tags.length - tagsToAdd.length }
+  }
+
   const removeItem = (id: string) => {
     setItems((current) => current.filter((item) => item.id !== id))
   }
@@ -50,5 +74,5 @@ export const usePromptBuilder = () => {
 
   const promptText = useMemo(() => items.map((item) => item.english).join(', '), [items])
 
-  return { items, promptText, addOption, isSelected, removeItem, moveItem, clearItems }
+  return { items, promptText, addOption, addPreset, isSelected, removeItem, moveItem, clearItems }
 }

@@ -1,17 +1,21 @@
 import { useMemo, useState } from 'react'
-import type { EntryInput } from '../../hooks/useDictionaryData'
-import type { Category, PromptDictionaryEntry } from '../../types/dictionary'
+import type { EntryInput, PresetInput } from '../../hooks/useDictionaryData'
+import type { Category, PromptDictionaryEntry, PromptPreset } from '../../types/dictionary'
 import { CategoryManager } from './CategoryManager'
 import { BulkDictionaryImport } from './BulkDictionaryImport'
 import { DictionaryEntryForm } from './DictionaryEntryForm'
 import { filterDictionaryEntries } from './filterDictionaryEntries'
+import { PresetCollection } from './PresetCollection'
 
 type Props = {
   entries: PromptDictionaryEntry[]
   categories: Category[]
+  presets: PromptPreset[]
   onSaveEntry: (input: EntryInput, existing?: PromptDictionaryEntry) => Promise<void>
   onSaveEntries: (inputs: EntryInput[]) => Promise<void>
   onRemoveEntry: (id: string) => Promise<void>
+  onSavePreset: (input: PresetInput, existing?: PromptPreset) => Promise<void>
+  onRemovePreset: (id: string) => Promise<void>
   onSaveCategory: (name: string, existing?: Category) => Promise<void>
   onRemoveCategory: (id: string) => Promise<void>
 }
@@ -19,12 +23,16 @@ type Props = {
 export const DictionaryScreen = ({
   entries,
   categories,
+  presets,
   onSaveEntry,
   onSaveEntries,
   onRemoveEntry,
+  onSavePreset,
+  onRemovePreset,
   onSaveCategory,
   onRemoveCategory,
 }: Props) => {
+  const [activeCollection, setActiveCollection] = useState<'words' | 'presets'>('words')
   const [editingEntry, setEditingEntry] = useState<PromptDictionaryEntry>()
   const [isEntryFormOpen, setIsEntryFormOpen] = useState(false)
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false)
@@ -74,13 +82,25 @@ export const DictionaryScreen = ({
           <h2>辞書管理</h2>
           <p className="lead">日本語と画像生成向け英語表現の組み合わせを育てる場所です。</p>
         </div>
-        <div className="dictionary-heading-actions">
+        {activeCollection === 'words' && <div className="dictionary-heading-actions">
           <button className="secondary-button" type="button" onClick={() => setIsCategoryManagerOpen(true)}>カテゴリ管理</button>
           <button className="secondary-button" type="button" onClick={() => setIsBulkImportOpen(true)} disabled={categories.length === 0}>まとめて登録</button>
           <button className="primary-button" type="button" onClick={openCreateForm} disabled={categories.length === 0}>＋ 新規登録</button>
-        </div>
+        </div>}
       </header>
 
+      <div className="collection-tabs" role="tablist" aria-label="登録データの種類">
+        <button type="button" role="tab" aria-selected={activeCollection === 'words'} className={activeCollection === 'words' ? 'active' : ''} onClick={() => setActiveCollection('words')}>単語辞書 <span>{entries.length}</span></button>
+        <button type="button" role="tab" aria-selected={activeCollection === 'presets'} className={activeCollection === 'presets' ? 'active' : ''} onClick={() => setActiveCollection('presets')}>セット <span>{presets.length}</span></button>
+      </div>
+
+      {message && (
+        <button className="toast-message" type="button" onClick={() => setMessage('')} aria-label="通知を閉じる">
+          <span>✓</span>{message}
+        </button>
+      )}
+
+      {activeCollection === 'words' ? <>
       <div className="stat-grid dictionary-stats">
         <article><strong>{entries.length}</strong><span>登録項目</span></article>
         <article><strong>{categories.length}</strong><span>カテゴリ</span></article>
@@ -108,12 +128,6 @@ export const DictionaryScreen = ({
             </select>
           </label>
         </section>
-      )}
-
-      {message && (
-        <button className="toast-message" type="button" onClick={() => setMessage('')} aria-label="通知を閉じる">
-          <span>✓</span>{message}
-        </button>
       )}
 
       {entries.length === 0 ? (
@@ -165,6 +179,9 @@ export const DictionaryScreen = ({
             </article>
           ))}
         </section>
+      )}
+      </> : (
+        <PresetCollection presets={presets} onSave={onSavePreset} onRemove={onRemovePreset} onMessage={setMessage} />
       )}
 
       {isEntryFormOpen && (

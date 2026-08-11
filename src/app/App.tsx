@@ -24,9 +24,11 @@ export const App = () => {
         <ComposeScreen
           entries={dictionary.entries}
           categories={dictionary.categories}
+          presets={dictionary.presets}
           promptItems={prompt.items}
           promptText={prompt.promptText}
           onAddOption={prompt.addOption}
+          onAddPreset={prompt.addPreset}
           isSelected={prompt.isSelected}
           onRemovePromptItem={prompt.removeItem}
           onMovePromptItem={prompt.moveItem}
@@ -38,9 +40,12 @@ export const App = () => {
         <DictionaryScreen
           entries={dictionary.entries}
           categories={dictionary.categories}
+          presets={dictionary.presets}
           onSaveEntry={dictionary.saveEntry}
           onSaveEntries={dictionary.saveEntries}
           onRemoveEntry={dictionary.removeEntry}
+          onSavePreset={dictionary.savePreset}
+          onRemovePreset={dictionary.removePreset}
           onSaveCategory={dictionary.saveCategory}
           onRemoveCategory={dictionary.removeCategory}
         />
@@ -49,6 +54,7 @@ export const App = () => {
         <SettingsScreen
           entryCount={dictionary.entries.length}
           categoryCount={dictionary.categories.length}
+          presetCount={dictionary.presets.length}
           onCreateBackup={dictionary.createBackup}
           onRestoreBackup={dictionary.restoreBackup}
         />

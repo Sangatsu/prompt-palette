@@ -2,28 +2,13 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import type { EntryInput } from '../../hooks/useDictionaryData'
 import type { Category, PromptDictionaryEntry } from '../../types/dictionary'
+import { parsePromptTags, promptTagKey } from './parsePromptTags'
 
 type Props = {
   categories: Category[]
   entries: PromptDictionaryEntry[]
   onSave: (inputs: EntryInput[]) => Promise<void>
   onClose: () => void
-}
-
-const normalizeTag = (tag: string) => tag.trim().replace(/\s+/g, ' ')
-const comparisonKey = (tag: string) => normalizeTag(tag).toLocaleLowerCase()
-
-const parsePromptTags = (value: string) => {
-  const seen = new Set<string>()
-  return value
-    .split(/[,，、\n\r]+/)
-    .map(normalizeTag)
-    .filter((tag) => {
-      const key = comparisonKey(tag)
-      if (!key || seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
 }
 
 export const BulkDictionaryImport = ({ categories, entries, onSave, onClose }: Props) => {
@@ -33,10 +18,10 @@ export const BulkDictionaryImport = ({ categories, entries, onSave, onClose }: P
   const [error, setError] = useState('')
   const parsedTags = useMemo(() => parsePromptTags(source), [source])
   const existingTags = useMemo(() => new Set(
-    entries.flatMap((entry) => entry.englishOptions.map((option) => comparisonKey(option.english))),
+    entries.flatMap((entry) => entry.englishOptions.map((option) => promptTagKey(option.english))),
   ), [entries])
   const newTags = useMemo(
-    () => parsedTags.filter((tag) => !existingTags.has(comparisonKey(tag))),
+    () => parsedTags.filter((tag) => !existingTags.has(promptTagKey(tag))),
     [existingTags, parsedTags],
   )
   const skippedCount = parsedTags.length - newTags.length
@@ -90,7 +75,7 @@ export const BulkDictionaryImport = ({ categories, entries, onSave, onClose }: P
           </div>
           {newTags.length > 0 ? (
             <div className="bulk-tag-list">
-              {newTags.map((tag) => <span key={comparisonKey(tag)}>{tag}</span>)}
+              {newTags.map((tag) => <span key={promptTagKey(tag)}>{tag}</span>)}
             </div>
           ) : (
             <p>{source.trim() ? '新しく登録できるタグはありません。' : '貼り付けると、ここに登録内容が表示されます。'}</p>

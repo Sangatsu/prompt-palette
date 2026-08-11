@@ -1,7 +1,7 @@
 import { backupRepository } from '../storage/backupRepository'
-import { categoryRepository, dictionaryRepository } from '../storage/dictionaryRepository'
+import { categoryRepository, dictionaryRepository, presetRepository } from '../storage/dictionaryRepository'
 import type { BackupData, ImportMode } from '../types/backup'
-import type { Category, EnglishOption, PromptDictionaryEntry } from '../types/dictionary'
+import type { Category, EnglishOption, PromptDictionaryEntry, PromptPreset } from '../types/dictionary'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => (
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -44,6 +44,20 @@ const isCategory = (value: unknown): value is Category => (
   && isIsoDate(value.updatedAt)
 )
 
+const isPromptPreset = (value: unknown): value is PromptPreset => (
+  isRecord(value)
+  && isNonEmptyString(value.id)
+  && isNonEmptyString(value.name)
+  && Array.isArray(value.aliases)
+  && value.aliases.every((alias) => typeof alias === 'string')
+  && Array.isArray(value.tags)
+  && value.tags.length > 0
+  && value.tags.every(isNonEmptyString)
+  && isOptionalString(value.memo)
+  && isIsoDate(value.createdAt)
+  && isIsoDate(value.updatedAt)
+)
+
 const hasUniqueIds = <T extends { id: string }>(values: T[]) => new Set(values.map((value) => value.id)).size === values.length
 
 export const parseBackupJson = (text: string): BackupData => {
@@ -54,7 +68,7 @@ export const parseBackupJson = (text: string): BackupData => {
     throw new Error('INVALID_JSON')
   }
 
-  if (!isRecord(parsed) || parsed.schemaVersion !== 1 || !isIsoDate(parsed.exportedAt)) {
+  if (!isRecord(parsed) || parsed.schemaVersion !== 2 || !isIsoDate(parsed.exportedAt)) {
     throw new Error('UNSUPPORTED_BACKUP')
   }
   if (!Array.isArray(parsed.entries) || !parsed.entries.every(isDictionaryEntry)) {
@@ -63,7 +77,10 @@ export const parseBackupJson = (text: string): BackupData => {
   if (!Array.isArray(parsed.categories) || parsed.categories.length === 0 || !parsed.categories.every(isCategory)) {
     throw new Error('INVALID_CATEGORIES')
   }
-  if (!hasUniqueIds(parsed.entries) || !hasUniqueIds(parsed.categories)) {
+  if (!Array.isArray(parsed.presets) || !parsed.presets.every(isPromptPreset)) {
+    throw new Error('INVALID_PRESETS')
+  }
+  if (!hasUniqueIds(parsed.entries) || !hasUniqueIds(parsed.presets) || !hasUniqueIds(parsed.categories)) {
     throw new Error('DUPLICATE_IDS')
   }
 
@@ -76,15 +93,17 @@ export const parseBackupJson = (text: string): BackupData => {
 }
 
 export const createBackup = async (): Promise<BackupData> => {
-  const [entries, categories] = await Promise.all([
+  const [entries, presets, categories] = await Promise.all([
     dictionaryRepository.getAll(),
+    presetRepository.getAll(),
     categoryRepository.getAll(),
   ])
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     entries,
+    presets,
     categories,
   }
 }
@@ -100,15 +119,17 @@ const mergeByUpdatedAt = <T extends { id: string; updatedAt: string }>(local: T[
 
 export const importBackup = async (backup: BackupData, mode: ImportMode) => {
   if (mode === 'replace') {
-    await backupRepository.replace(backup.entries, [...backup.categories].sort((a, b) => a.order - b.order))
+    await backupRepository.replace(backup.entries, backup.presets, [...backup.categories].sort((a, b) => a.order - b.order))
     return
   }
 
-  const [localEntries, localCategories] = await Promise.all([
+  const [localEntries, localPresets, localCategories] = await Promise.all([
     dictionaryRepository.getAll(),
+    presetRepository.getAll(),
     categoryRepository.getAll(),
   ])
   const mergedEntries = mergeByUpdatedAt(localEntries, backup.entries)
+  const mergedPresets = mergeByUpdatedAt(localPresets, backup.presets)
   const mergedCategories = mergeByUpdatedAt(localCategories, backup.categories).sort((a, b) => a.order - b.order)
-  await backupRepository.replace(mergedEntries, mergedCategories)
+  await backupRepository.replace(mergedEntries, mergedPresets, mergedCategories)
 }

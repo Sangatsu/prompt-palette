@@ -1,9 +1,10 @@
-import type { Category, PromptDictionaryEntry } from './dictionary'
+import type { Category, PromptDictionaryEntry, PromptPreset } from './dictionary'
 
 export type BackupData = {
-  schemaVersion: 1
+  schemaVersion: 2
   exportedAt: string
   entries: PromptDictionaryEntry[]
+  presets: PromptPreset[]
   categories: Category[]
 }
 

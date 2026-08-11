@@ -16,6 +16,16 @@ export type PromptDictionaryEntry = {
   updatedAt: string
 }
 
+export type PromptPreset = {
+  id: string
+  name: string
+  aliases: string[]
+  tags: string[]
+  memo?: string
+  createdAt: string
+  updatedAt: string
+}
+
 export type Category = {
   id: string
   name: string

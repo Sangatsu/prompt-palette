@@ -1,4 +1,4 @@
-import type { Category, PromptDictionaryEntry } from '../types/dictionary'
+import type { Category, PromptDictionaryEntry, PromptPreset } from '../types/dictionary'
 import { getDatabase } from './database'
 
 export const dictionaryRepository = {
@@ -31,6 +31,20 @@ export const dictionaryRepository = {
     await transaction.store.clear()
     await Promise.all(entries.map((entry) => transaction.store.put(entry)))
     await transaction.done
+  },
+}
+
+export const presetRepository = {
+  async getAll(): Promise<PromptPreset[]> {
+    return (await getDatabase()).getAllFromIndex('presets', 'by-updated-at')
+  },
+
+  async save(preset: PromptPreset): Promise<void> {
+    await (await getDatabase()).put('presets', preset)
+  },
+
+  async remove(id: string): Promise<void> {
+    await (await getDatabase()).delete('presets', id)
   },
 }
 
