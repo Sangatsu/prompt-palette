@@ -55,13 +55,14 @@ npm run dev
 - アプリ更新とオフライン状態の通知
 - iPhoneのセーフエリアと入力時ズームへの対応
 - Google Driveへの手動バックアップと、マージ・完全置換を選べる復元
+- 辞書変更後・ページ再表示・オンライン復帰時のGoogle Drive自動バックアップ
 - Google Driveが使えない場合も影響を受けないローカルファースト動作
 
 バックアップ形式はセットを含む `schemaVersion: 2` です。旧形式（バージョン1）のインポートには対応していません。
 
 ## Google Drive連携の設定
 
-Google Drive連携は、マイドライブ内の `Prompt Palette/prompt-dictionary.json` を手動で作成・更新します。認証トークンはメモリ上だけに保持し、辞書とセットの通常保存先は引き続きIndexedDBです。
+Google Drive連携は、マイドライブ内の `Prompt Palette/prompt-dictionary.json` を作成・更新します。設定で自動バックアップを有効にすると、辞書変更後・ページ再表示・オンライン復帰時に未保存の変更を送信します。認証トークンはページ更新に対応するためタブのセッション中だけ保持し、辞書とセットの通常保存先は引き続きIndexedDBです。
 
 Google Cloud Consoleでは次の設定を行います。
 

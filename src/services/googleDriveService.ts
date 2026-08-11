@@ -65,8 +65,11 @@ const FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder'
 
 let scriptPromise: Promise<void> | undefined
 let tokenClient: TokenClient | undefined
-let accessToken: string | undefined
-let tokenExpiresAt = 0
+const SESSION_ACCESS_TOKEN_KEY = 'prompt-palette:google-drive-access-token'
+const SESSION_TOKEN_EXPIRY_KEY = 'prompt-palette:google-drive-token-expiry'
+
+let accessToken = sessionStorage.getItem(SESSION_ACCESS_TOKEN_KEY) ?? undefined
+let tokenExpiresAt = Number(sessionStorage.getItem(SESSION_TOKEN_EXPIRY_KEY) ?? 0)
 let tokenRequestReject: ((reason?: unknown) => void) | undefined
 
 const googleIdentity = () => (window as Window & { google?: GoogleIdentityServices }).google
@@ -74,6 +77,24 @@ const googleIdentity = () => (window as Window & { google?: GoogleIdentityServic
 const ensureOnline = () => {
   if (!navigator.onLine) throw new GoogleDriveError('OFFLINE')
 }
+
+const clearAccessToken = () => {
+  accessToken = undefined
+  tokenExpiresAt = 0
+  sessionStorage.removeItem(SESSION_ACCESS_TOKEN_KEY)
+  sessionStorage.removeItem(SESSION_TOKEN_EXPIRY_KEY)
+}
+
+const storeAccessToken = (token: string, expiresIn: number) => {
+  accessToken = token
+  tokenExpiresAt = Date.now() + expiresIn * 1000
+  sessionStorage.setItem(SESSION_ACCESS_TOKEN_KEY, token)
+  sessionStorage.setItem(SESSION_TOKEN_EXPIRY_KEY, String(tokenExpiresAt))
+}
+
+export const hasGoogleDriveAuthorization = () => Boolean(
+  accessToken && Date.now() < tokenExpiresAt - 30_000,
+)
 
 export const initializeGoogleDrive = () => {
   if (googleIdentity()) return Promise.resolve()
@@ -120,7 +141,7 @@ const getTokenClient = () => {
 
 export const authorizeGoogleDrive = () => {
   ensureOnline()
-  if (accessToken && Date.now() < tokenExpiresAt - 30_000) return Promise.resolve()
+  if (hasGoogleDriveAuthorization()) return Promise.resolve()
 
   return new Promise<void>((resolve, reject) => {
     const client = getTokenClient()
@@ -131,8 +152,7 @@ export const authorizeGoogleDrive = () => {
         reject(new GoogleDriveError('AUTH_DENIED'))
         return
       }
-      accessToken = response.access_token
-      tokenExpiresAt = Date.now() + (response.expires_in ?? 3600) * 1000
+      storeAccessToken(response.access_token, response.expires_in ?? 3600)
       resolve()
     }
     client.requestAccessToken({ prompt: accessToken ? '' : 'consent' })
@@ -142,14 +162,12 @@ export const authorizeGoogleDrive = () => {
 export const disconnectGoogleDrive = () => new Promise<void>((resolve) => {
   const identity = googleIdentity()
   if (!identity || !accessToken) {
-    accessToken = undefined
-    tokenExpiresAt = 0
+    clearAccessToken()
     resolve()
     return
   }
   identity.accounts.oauth2.revoke(accessToken, () => {
-    accessToken = undefined
-    tokenExpiresAt = 0
+    clearAccessToken()
     resolve()
   })
 })
@@ -167,8 +185,7 @@ const driveFetch = async (url: string, init: RequestInit = {}) => {
   })
 
   if (response.status === 401) {
-    accessToken = undefined
-    tokenExpiresAt = 0
+    clearAccessToken()
     throw new GoogleDriveError('AUTH_EXPIRED')
   }
   if (!response.ok) throw new GoogleDriveError('API_ERROR')

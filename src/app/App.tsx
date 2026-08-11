@@ -6,12 +6,18 @@ import { ComposeScreen } from '../features/compose/ComposeScreen'
 import { DictionaryScreen } from '../features/dictionary/DictionaryScreen'
 import { SettingsScreen } from '../features/settings/SettingsScreen'
 import { useDictionaryData } from '../hooks/useDictionaryData'
+import { useGoogleDriveAutoBackup } from '../hooks/useGoogleDriveAutoBackup'
 import { usePromptBuilder } from '../hooks/usePromptBuilder'
 
 export const App = () => {
   const [activeTab, setActiveTab] = useState<AppTab>('compose')
   const dictionary = useDictionaryData()
   const prompt = usePromptBuilder()
+  const driveBackup = useGoogleDriveAutoBackup({
+    dataRevision: dictionary.dataRevision,
+    isDataReady: dictionary.status === 'ready',
+    onCreateBackup: dictionary.createBackup,
+  })
 
   return (
     <div className="app-shell">
@@ -57,6 +63,7 @@ export const App = () => {
           presetCount={dictionary.presets.length}
           onCreateBackup={dictionary.createBackup}
           onRestoreBackup={dictionary.restoreBackup}
+          driveBackup={driveBackup}
         />
       )}
       <BottomNavigation activeTab={activeTab} onChange={setActiveTab} />

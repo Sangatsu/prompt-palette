@@ -348,6 +348,12 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .drive-card > p:not(.backup-feedback) { color: var(--muted); margin: 15px 0; font-size: 11px; line-height: 1.7; }
 .drive-status { border-radius: 20px; padding: 6px 9px; background: #dedfd9; color: var(--muted); font-size: 9px; font-weight: 700; white-space: nowrap; }
 .drive-status.connected { background: #d6e5cf; color: #4f6945; }
+.drive-auto-setting { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 15px; padding: 14px; border: 1px solid #ccd8c7; border-radius: 13px; background: white; cursor: pointer; }
+.drive-auto-setting > span { display: grid; gap: 4px; }
+.drive-auto-setting strong { font-size: 12px; }
+.drive-auto-setting small { color: var(--muted); font-size: 9px; line-height: 1.55; }
+.drive-auto-setting input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--green); }
+.drive-reconnect { width: 100%; min-height: 42px; margin: 0 0 10px; border: 1px solid #b8c9b1; border-radius: 10px; background: #dfeadb; color: #496440; font-size: 11px; font-weight: 700; cursor: pointer; }
 .drive-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .drive-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; padding-top: 13px; border-top: 1px solid #ccd8c7; font-size: 10px; }
 .drive-meta span { color: var(--muted); }

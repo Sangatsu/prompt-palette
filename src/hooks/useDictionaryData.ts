@@ -34,6 +34,8 @@ const initialState: DictionaryState = {
   categories: [],
 }
 
+const DATA_REVISION_KEY = 'prompt-palette:data-revision'
+
 const sortEntries = (entries: PromptDictionaryEntry[]) =>
   [...entries].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 
@@ -61,6 +63,13 @@ const createEntry = (input: EntryInput, existing?: PromptDictionaryEntry): Promp
 
 export const useDictionaryData = () => {
   const [state, setState] = useState<DictionaryState>(initialState)
+  const [dataRevision, setDataRevision] = useState(() => localStorage.getItem(DATA_REVISION_KEY) ?? 'initial')
+
+  const markDataChanged = () => {
+    const revision = `${Date.now()}-${crypto.randomUUID()}`
+    localStorage.setItem(DATA_REVISION_KEY, revision)
+    setDataRevision(revision)
+  }
 
   const reload = useCallback(async () => {
     const [entries, presets, categories] = await Promise.all([
@@ -98,11 +107,13 @@ export const useDictionaryData = () => {
 
   const saveEntry = async (input: EntryInput, existing?: PromptDictionaryEntry) => {
     await dictionaryRepository.save(createEntry(input, existing))
+    markDataChanged()
     await reload()
   }
 
   const saveEntries = async (inputs: EntryInput[]) => {
     await dictionaryRepository.saveAll(inputs.map((input) => createEntry(input)))
+    markDataChanged()
     await reload()
   }
 
@@ -117,16 +128,19 @@ export const useDictionaryData = () => {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     })
+    markDataChanged()
     await reload()
   }
 
   const removePreset = async (id: string) => {
     await presetRepository.remove(id)
+    markDataChanged()
     await reload()
   }
 
   const removeEntry = async (id: string) => {
     await dictionaryRepository.remove(id)
+    markDataChanged()
     await reload()
   }
 
@@ -145,22 +159,26 @@ export const useDictionaryData = () => {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     })
+    markDataChanged()
     await reload()
   }
 
   const removeCategory = async (id: string) => {
     if (state.categories.length <= 1) throw new Error('LAST_CATEGORY')
     await categoryRepository.remove(id)
+    markDataChanged()
     await reload()
   }
 
   const restoreBackup = async (backup: BackupData, mode: ImportMode) => {
     await importBackup(backup, mode)
+    markDataChanged()
     await reload()
   }
 
   return {
     ...state,
+    dataRevision,
     reload,
     saveEntry,
     saveEntries,

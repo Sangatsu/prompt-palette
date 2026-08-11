@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'react'
 import { Modal } from '../../components/ui/Modal'
-import {
-  authorizeGoogleDrive,
-  backupToGoogleDrive,
-  disconnectGoogleDrive,
-  GoogleDriveError,
-  initializeGoogleDrive,
-  restoreFromGoogleDrive,
-} from '../../services/googleDriveService'
+import { GoogleDriveError, initializeGoogleDrive, restoreFromGoogleDrive } from '../../services/googleDriveService'
+import type { GoogleDriveBackupController, GoogleDriveBackupStatus } from '../../hooks/useGoogleDriveAutoBackup'
 import type { BackupData, ImportMode } from '../../types/backup'
 
 type Props = {
   entryCount: number
   presetCount: number
-  onCreateBackup: () => Promise<BackupData>
   onRestoreBackup: (backup: BackupData, mode: ImportMode) => Promise<void>
+  driveBackup: GoogleDriveBackupController
 }
 
-const LAST_BACKUP_KEY = 'prompt-palette:last-google-drive-backup'
+const autoStatusLabel: Record<GoogleDriveBackupStatus, string> = {
+  off: '自動保存オフ',
+  pending: '同期待ち',
+  syncing: '同期中',
+  synced: '同期済み',
+  reconnect: '再接続が必要',
+  offline: 'オフライン',
+  error: '同期エラー',
+}
 
 const errorMessage = (error: unknown) => {
   if (!(error instanceof GoogleDriveError)) return 'Google Driveとの通信に失敗しました。'
@@ -30,16 +32,14 @@ const errorMessage = (error: unknown) => {
   return 'Google Driveとの通信に失敗しました。ローカルデータは変更されていません。'
 }
 
-export const GoogleDrivePanel = ({ entryCount, presetCount, onCreateBackup, onRestoreBackup }: Props) => {
+export const GoogleDrivePanel = ({ entryCount, presetCount, onRestoreBackup, driveBackup }: Props) => {
   const [isReady, setIsReady] = useState(false)
-  const [isConnected, setIsConnected] = useState(false)
   const [isWorking, setIsWorking] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [pendingBackup, setPendingBackup] = useState<BackupData>()
   const [remoteModifiedTime, setRemoteModifiedTime] = useState('')
   const [isReplaceConfirmationOpen, setIsReplaceConfirmationOpen] = useState(false)
-  const [lastBackupAt, setLastBackupAt] = useState(() => localStorage.getItem(LAST_BACKUP_KEY) ?? '')
 
   useEffect(() => {
     void initializeGoogleDrive()
@@ -48,8 +48,7 @@ export const GoogleDrivePanel = ({ entryCount, presetCount, onCreateBackup, onRe
   }, [])
 
   const authorize = async () => {
-    await authorizeGoogleDrive()
-    setIsConnected(true)
+    await driveBackup.connect()
   }
 
   const handleBackup = async () => {
@@ -58,12 +57,8 @@ export const GoogleDrivePanel = ({ entryCount, presetCount, onCreateBackup, onRe
     setError('')
     try {
       await authorize()
-      const backup = await onCreateBackup()
-      const file = await backupToGoogleDrive(backup)
-      const backedUpAt = file.modifiedTime ?? new Date().toISOString()
-      localStorage.setItem(LAST_BACKUP_KEY, backedUpAt)
-      setLastBackupAt(backedUpAt)
-      setMessage(`辞書${backup.entries.length}件・セット${backup.presets.length}件をGoogle Driveにバックアップしました`)
+      const result = await driveBackup.syncNow(true)
+      if (result) setMessage(`辞書${result.backup.entries.length}件・セット${result.backup.presets.length}件をGoogle Driveにバックアップしました`)
     } catch (backupError) {
       setError(errorMessage(backupError))
     } finally {
@@ -109,9 +104,28 @@ export const GoogleDrivePanel = ({ entryCount, presetCount, onCreateBackup, onRe
   }
 
   const handleDisconnect = async () => {
-    await disconnectGoogleDrive()
-    setIsConnected(false)
+    await driveBackup.disconnect()
     setMessage('Google Driveとの接続を解除しました')
+  }
+
+  const handleAutoBackupChange = async (enabled: boolean) => {
+    setMessage('')
+    setError('')
+    if (!enabled) {
+      driveBackup.disable()
+      setMessage('変更時の自動バックアップをオフにしました')
+      return
+    }
+
+    setIsWorking(true)
+    try {
+      const result = await driveBackup.enable()
+      if (result) setMessage('自動バックアップをオンにして、現在のデータを保存しました')
+    } catch (enableError) {
+      setError(errorMessage(enableError))
+    } finally {
+      setIsWorking(false)
+    }
   }
 
   return (
@@ -119,9 +133,21 @@ export const GoogleDrivePanel = ({ entryCount, presetCount, onCreateBackup, onRe
       <section className="drive-card">
         <header>
           <div><p className="section-kicker">GOOGLE DRIVE</p><h3>クラウドバックアップ</h3></div>
-          <span className={`drive-status${isConnected ? ' connected' : ''}`}>{isConnected ? '接続中' : '未接続'}</span>
+          <span className={`drive-status${driveBackup.status === 'synced' ? ' connected' : ''}`}>{autoStatusLabel[driveBackup.status]}</span>
         </header>
-        <p>ローカルの辞書とセットを、Google Driveの「Prompt Palette」フォルダへ手動保存します。</p>
+        <p>ローカルの辞書とセットを、Google Driveの「Prompt Palette」フォルダへ保存します。</p>
+        <label className="drive-auto-setting">
+          <span><strong>変更時に自動バックアップ</strong><small>編集後・ページ再表示・オンライン復帰時に、変更分をまとめて保存します。</small></span>
+          <input
+            type="checkbox"
+            checked={driveBackup.enabled}
+            onChange={(event) => void handleAutoBackupChange(event.target.checked)}
+            disabled={!isReady || isWorking}
+          />
+        </label>
+        {driveBackup.enabled && driveBackup.status === 'reconnect' && (
+          <button className="drive-reconnect" type="button" onClick={() => void handleBackup()} disabled={!isReady || isWorking}>再接続して同期</button>
+        )}
         <div className="drive-actions">
           <button className="primary-button" type="button" onClick={() => void handleBackup()} disabled={!isReady || isWorking}>
             {isWorking ? '処理中…' : 'Driveにバックアップ'}
@@ -130,9 +156,9 @@ export const GoogleDrivePanel = ({ entryCount, presetCount, onCreateBackup, onRe
         </div>
         <div className="drive-meta">
           <span>最終バックアップ</span>
-          <strong>{lastBackupAt ? new Date(lastBackupAt).toLocaleString('ja-JP') : 'まだありません'}</strong>
+          <strong>{driveBackup.lastBackupAt ? new Date(driveBackup.lastBackupAt).toLocaleString('ja-JP') : 'まだありません'}</strong>
         </div>
-        {isConnected && <button className="drive-disconnect" type="button" onClick={() => void handleDisconnect()}>Google Driveの接続を解除</button>}
+        {driveBackup.isAuthorized && <button className="drive-disconnect" type="button" onClick={() => void handleDisconnect()}>Google Driveの接続を解除</button>}
         {message && <p className="backup-feedback success" role="status">✓ {message}</p>}
         {error && <p className="backup-feedback error" role="alert">{error}</p>}
       </section>
